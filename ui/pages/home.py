@@ -89,8 +89,8 @@ def render():
         if result['verdict'] != 'unsure':
             st.progress(result['defect_score'], text=f"Defect score {result['defect_score']:.0%}. From 50% it counts as a defect.")
             if result['simulated_model']:
-                theme.message("Treat this as an experiment", "The model learned from simulated trains and has not "
-                              "been tested on real track.", "puzzled", "note")
+                theme.message("Don't rely on this for a real recording", "The model learned from simulated trains. On the "
+                              "real track recordings we tried, it did no better than guessing.", "puzzled", "note")
             
             # Detailed analysis
             st.markdown("---")

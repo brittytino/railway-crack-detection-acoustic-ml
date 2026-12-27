@@ -86,8 +86,8 @@ export function initAnalyzer() {
         <div class="verdict-tapper"></div>
         <p class="rec">${esc(d.recommendation)}</p>
       </div>
-      ${d.simulated_model && !unsure && !d.file.startsWith('passby_') ? `<div class="conflict"><strong>Treat this as an experiment</strong>
-        The model learned from simulated trains and has not been tested on real track.</div>` : ''}
+      ${d.simulated_model && !unsure && !d.file.startsWith('passby_') ? `<div class="conflict"><strong>Don’t rely on this for a real recording</strong>
+        The model learned from simulated trains. On the real track recordings we tried, it did no better than guessing.</div>` : ''}
       <div class="wave-box">
         ${unsure ? '' : `<p class="heat-label">Damage heard, moment by moment</p>`}
         <canvas role="img" aria-label="Waveform of the filtered recording"></canvas>

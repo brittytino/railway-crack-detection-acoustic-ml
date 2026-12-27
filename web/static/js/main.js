@@ -44,7 +44,7 @@ fetch('/api/model').then((r) => r.json()).then((m) => {
     const n = { v: 0 };
     gsap.to(n, { v: end, duration: 1.3, ease: 'power3.out', onUpdate: () => show(n.v), scrollTrigger: { trigger: '#posts', start: 'top 88%', once: true } });
   });
-  $('#posts-note').textContent = `Measured on ${m.test.recordings.toLocaleString('en')} recordings kept out of training. The model learned from ${m.source}${m.harsh ? ', so expect different results on real track until you train it on your own recordings' : ''}.`;
+  $('#posts-note').textContent = `Measured on ${m.test.recordings.toLocaleString('en')} recordings kept out of training. The model learned from ${m.source}${m.harsh ? '. On 98 real sections of track, recorded inside a train, it did no better than guessing, so train it on your own recordings before relying on it' : ''}.`;
 });
 
 /* Workspace tabs */

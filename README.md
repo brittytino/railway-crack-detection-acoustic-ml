@@ -96,9 +96,16 @@ anything it was trained on, or has no passing train in it.
 | 900 simulated, same conditions as training | 92% (95% range 89 to 94%) | 10% (8 to 14%) |
 | 900 simulated, harsher conditions | 72% (68 to 76%) | 13% (11 to 17%) |
 
-**It has not been tested on real track.** No public set of labelled rail-crack recordings was found, so the bundled
-model learned from `src/simulation/passby.py`, which simulates trains with random speed, axles, background, microphone
-and harmless look-alikes such as joints, wheel flats and squeal. Real recordings will differ.
+**It does not work on real track yet.** Two sets of real recordings were tried:
+
+| Real recordings | Result |
+| --- | --- |
+| [Corrugation Database](https://zenodo.org/records/16569018): 98 sections of 100 m, recorded inside a train, ranked by axle vibration | No better than guessing. It called 69% of the roughest third defective, and 85% of the rest (ROC-AUC 0.43, where 0.5 is guessing) |
+| [Wheel-Rail Interaction Sound Dataset](https://www.kaggle.com/datasets/ibnanalfian/train-wheel-rail-interaction-sound-dataset): 96 trackside clips at 8 kHz, rail condition not recorded | No verdict on any of them |
+
+Repeat the first with `python3 -m src.detection.check_real <folder with the Run_*.mat files>`. The bundled model learned
+only from `src/simulation/passby.py`, which simulates trains with random speed, axles, background, microphone and
+harmless look-alikes such as joints, wheel flats and squeal. No public set of labelled rail-crack recordings was found.
 
 **To train it on real track**, put recordings in `data/raw/healthy` and `data/raw/defective` (at least 10 of each class,
 ideally hundreds from different places and days) and use the Training page. Name the type in a sub-folder or at the

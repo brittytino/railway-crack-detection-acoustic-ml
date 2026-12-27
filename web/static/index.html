@@ -203,8 +203,8 @@
       <div class="q-tapper" id="q-tapper" data-tapper="puzzled"></div>
     </div>
     <div class="q-list">
-      <details open><summary>Can this clear a rail as safe?</summary><p>No. It learned from simulated trains and has not been tested on inspected track. Use it to explore acoustic screening, never in place of an inspection.</p></details>
-      <details><summary>Why simulated trains?</summary><p>We found no public set of labelled rail-crack recordings. The simulator varies speed, axle spacing, background and microphone, and adds harmless knocks and squeals so the model has to tell them apart. Real track will differ, which is why the workspace lets you train on your own recordings.</p></details>
+      <details open><summary>Can this clear a rail as safe?</summary><p>No. It learned from simulated trains, and on the real recordings we tried it did no better than guessing. Use it to explore acoustic screening, never in place of an inspection.</p></details>
+      <details><summary>Why simulated trains?</summary><p>We found no public set of labelled rail-crack recordings. The simulator varies speed, axle spacing, background and microphone, and adds harmless knocks and squeals so the model has to tell them apart. Real track is different: on 98 sections recorded inside a train, the model could not tell rippled rail from smooth. That is why the workspace lets you train on your own recordings.</p></details>
       <details><summary>What does the score mean?</summary><p>It is how strongly the model leans towards a defect, scaled so that 50% is the point where it reports one. It is not the chance that your rail is cracked.</p></details>
       <details><summary>Why did I get no verdict?</summary><p>Either no passing train could be heard, or the recording was unlike everything the model was trained on, so any answer would be a guess. Training on your own recordings helps with the second.</p></details>
       <details><summary>What happens to my recording?</summary><p>It is sent to the server running this site, analysed, and deleted straight away. It is not used for training.</p></details>

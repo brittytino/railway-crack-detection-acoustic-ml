@@ -16,9 +16,9 @@ def render():
     if active_model() == CUSTOM_MODEL:
         theme.message("Your own model", f"Trained {report['trained']} on {report['training_recordings']} recordings.", "happy", "go")
     else:
-        theme.message("Measured on simulated trains",
-                      "The bundled model has not been tested on real track. Expect different results there "
-                      "until you train it on your own recordings.", "puzzled", "note")
+        theme.message("These figures are for simulated trains only",
+                      "On 98 real sections of track, recorded inside a train, the bundled model did no better "
+                      "than guessing. Train it on your own labelled recordings before relying on it.", "puzzled", "note")
 
     st.subheader("Held-out recordings")
     show_report(report)
