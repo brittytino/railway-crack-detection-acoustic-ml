@@ -5,7 +5,7 @@ Real-time railway crack detection using acoustic emissions, advanced signal proc
 ![Railway Detection](https://img.shields.io/badge/Railway-Detection-blue)
 ![Python](https://img.shields.io/badge/Python-3.10+-green)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.28.0-red)
-![License](https://img.shields.io/badge/License-Educational-yellow)
+![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ## 🎯 Features
 
@@ -28,7 +28,8 @@ Real-time railway crack detection using acoustic emissions, advanced signal proc
 
 ```bash
 # 1. Clone the repository
-cd /media/brittytino/Data/Work\'s/Github/railway_crack_detection
+git clone https://github.com/brittytino/railway-crack-detection-acoustic-ml.git
+cd railway-crack-detection-acoustic-ml
 
 # 2. Create and activate virtual environment
 python3 -m venv venv
@@ -259,13 +260,7 @@ USE_FRACTAL_ANALYSIS = True
 
 ## 📈 Performance
 
-Expected metrics on sample data:
-- **Accuracy**: 90-95%
-- **Precision**: 88-93%
-- **Recall**: 89-94%
-- **F1-Score**: 88-93%
-
-*Note: Actual performance depends on dataset quality and size*
+See [The detector](#-the-detector) for measured results on real track, with their ranges and limits.
 
 ## 🛠️ Development
 
@@ -323,9 +318,7 @@ chmod +x run.sh
 
 ## 📝 License
 
-Educational/Research Use
-
-This project is intended for educational and research purposes. For commercial use, please contact the author.
+[MIT](LICENSE). Third-party parts keep their own terms: GSAP, the Archivo typeface and the Corrugation Database (CC BY 4.0).
 
 ## 🤝 Contributing
 
