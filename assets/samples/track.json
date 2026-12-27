@@ -1,0 +1,14 @@
+{
+ "rippled": {
+  "km": 5.3,
+  "speed": 40,
+  "seconds": 8.9,
+  "axle_db": 25.0
+ },
+ "smoother": {
+  "km": 5.6,
+  "speed": 40,
+  "seconds": 8.8,
+  "axle_db": 12.0
+ }
+}

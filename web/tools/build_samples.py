@@ -1,5 +1,6 @@
 """
-Writes the simulated recordings used by the website. Run from the project root:
+Writes the simulated recordings used by the website. The two real ones come from
+src.detection.train_corrugation. Run from the project root:
 
     python -m web.tools.build_samples
 
@@ -15,7 +16,7 @@ import numpy as np
 import soundfile as sf
 
 from src.simulation.passby import CLASSES, Conditions, simulate
-from src.detection.detector import NAMES
+from src.detection.detector import NAMES, SIMULATED_MODEL
 from web.analysis import analyze, envelope
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,7 +31,7 @@ def main():
         for seed in range(4_000_000 + i, 4_000_400, 4):
             audio = simulate(kind, np.random.default_rng(seed))
             sf.write(samples / f"passby_{letter}.ogg", audio, 22050)
-            result = analyze(samples / f"passby_{letter}.ogg", "")
+            result = analyze(samples / f"passby_{letter}.ogg", "", SIMULATED_MODEL)
             right = result["defect_type"] == (None if kind == "healthy" else NAMES[kind])
             if right and result["verdict"] != "unsure" and abs(result["defect_score"] - 0.5) > 0.2:
                 break

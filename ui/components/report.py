@@ -18,18 +18,18 @@ def show_metrics(r: dict):
     cols[1].metric("False alarms", f"{r['false_alarms']:.1%}", help=_range(r["false_alarms_range"]))
     cols[2].metric("Correct overall", f"{r['accuracy']:.1%}", help=_range(r["accuracy_range"]))
     cols[3].metric("ROC-AUC", f"{r['roc_auc']:.3f}")
-    st.caption(f"{r['recordings']} recordings: {r['healthy']} healthy, {r['defective']} defective. "
+    st.caption(f"{r['recordings']} recordings: {r['healthy']} without a defect, {r['defective']} with one. "
                f"Defects caught: {_range(r['caught_range'])}. False alarms: {_range(r['false_alarms_range'])}.")
     if r["recordings"] < 100:
         st.warning("This is a small test. Treat the figures as rough until you have more recordings.")
 
 
-def show_report(report: dict):
+def show_report(report: dict, names: dict = NAMES):
     r = report["test"]
     show_metrics(r)
     tab1, tab2, tab3 = st.tabs(["Confusion Matrix", "Feature Importance", "ROC Curve"])
     with tab1:
-        st.pyplot(plot_confusion_matrix(np.array(r["confusion"]), [NAMES[c] for c in report["classes"]]))
+        st.pyplot(plot_confusion_matrix(np.array(r["confusion"]), [names[c] for c in report["classes"]]))
     with tab2:
         if report["importance"]:
             names, values = zip(*report["importance"])

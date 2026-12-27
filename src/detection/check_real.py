@@ -1,5 +1,5 @@
 """
-Checks the model in use against real recordings of corrugated track.
+Checks the simulator-trained model against real recordings of corrugated track.
 
     python -m src.detection.check_real path/to/folder
 
@@ -19,7 +19,7 @@ from scipy.signal import butter, sosfiltfilt
 from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score
 
-from src.detection.detector import RailDetector
+from src.detection.detector import SIMULATED_MODEL, RailDetector, load_model
 from src.detection.features import SR
 
 SECTION = 0.1  # km
@@ -42,7 +42,7 @@ def sections(path: Path):
 
 
 def check(path: Path):
-    detector, rows = RailDetector(), []
+    detector, rows = RailDetector(load_model(SIMULATED_MODEL)), []
     for start, level, audio in sections(path):
         r = detector.analyze(audio)
         rows.append((start, level, r["defect_score"], r["class_scores"].get("Rail corrugation", 0.0),

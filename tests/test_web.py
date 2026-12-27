@@ -1,6 +1,7 @@
 """Tests for the website server. Run with: python -m pytest tests/test_web.py"""
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -9,7 +10,17 @@ import tornado.testing
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from web.server import SAMPLES, make_app  # noqa: E402
+from web.server import SAMPLE_DIR, SAMPLES, make_app  # noqa: E402
+
+
+def test_design_rules():
+    """Four type sizes, and layout distances in steps of 8px."""
+    css = re.sub(r"/\*.*?\*/", "", (ROOT / "web" / "static" / "css" / "site.css").read_text(), flags=re.S)
+    assert set(re.findall(r"font-size:([^;}]+)", css)) == {f"var(--t{i})" for i in range(1, 5)}
+    for prop, value in re.findall(r"[;{](padding[a-z-]*|margin[a-z-]*|gap):([^;}]+)", css):
+        for px in re.findall(r"(\d+)px", value):
+            assert int(px) % 8 == 0 or int(px) in (2, 4), f"{prop}:{value}"
+
 
 class ServerTest(tornado.testing.AsyncHTTPTestCase):
     def get_app(self):
@@ -23,7 +34,7 @@ class ServerTest(tornado.testing.AsyncHTTPTestCase):
 
     def test_file_name_never_changes_the_result(self):
         before = set(ROOT.iterdir())
-        body = SAMPLES["passby_b.ogg"].read_bytes()
+        body = (SAMPLE_DIR / "track_rippled.ogg").read_bytes()
         results = []
         for name in ("healthy_normal.ogg", "crack_defect.ogg"):
             response = self.upload(name, body)

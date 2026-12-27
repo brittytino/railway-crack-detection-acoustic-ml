@@ -12,7 +12,7 @@ import soundfile as sf
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from src.detection.detector import DEFAULT_MODEL, RailDetector, load_model  # noqa: E402
+from src.detection.detector import DEFAULT_MODEL, HELD_OUT_MODEL, SIMULATED_MODEL, RailDetector, load_model  # noqa: E402
 from src.detection.features import SR, split_windows  # noqa: E402
 from src.detection.training import DatasetError, feature_names, load_folders, train_from_folders  # noqa: E402
 from src.simulation.passby import CLASSES, simulate  # noqa: E402
@@ -20,10 +20,18 @@ from src.simulation.passby import CLASSES, simulate  # noqa: E402
 
 @pytest.fixture(scope="module")
 def detector():
+    """Trained on simulated trains; judges the website's simulated samples."""
+    return RailDetector(load_model(SIMULATED_MODEL))
+
+
+@pytest.fixture(scope="module")
+def real():
+    """Trained on real track; judges uploads."""
     return RailDetector(load_model(DEFAULT_MODEL))
 
 
-def test_model_matches_the_feature_code(detector):
+def test_models_match_the_feature_code(detector, real):
+    assert real.bundle["features"] == feature_names()
     assert detector.bundle["features"] == feature_names()
 
 
@@ -49,12 +57,33 @@ def test_loudness_does_not_matter(detector):
 
 
 @pytest.mark.parametrize("name", ["noise", "tone", "chords"])
-def test_no_verdict_on_things_that_are_not_trains(detector, name):
+def test_no_verdict_on_things_that_are_not_trains(detector, real, name):
     t = np.arange(SR * 5) / SR
     noise = np.random.default_rng(3).standard_normal(len(t))
     audio = {"noise": noise, "tone": np.sin(2 * np.pi * 440 * t) + noise * 1e-3,
              "chords": sum(np.sin(2 * np.pi * f * t) for f in (262, 330, 392)) * (np.sin(12 * t) > 0) + noise * 0.01}[name]
     assert detector.analyze(audio)["verdict"] == "unsure"
+    assert real.analyze(audio)["verdict"] == "unsure"
+
+
+def test_real_model_only_judges_sound_from_inside_a_train(real):
+    verdicts = [real.analyze(simulate(CLASSES[i % 4], np.random.default_rng(8_000_000 + i)))["verdict"] for i in range(32)]
+    assert np.mean([v != "unsure" for v in verdicts]) < 0.1  # about 1 in 40 slips through
+    assert real.analyze(librosa.load(ROOT / "assets" / "train_sound.mp3", sr=SR)[0])["verdict"] == "unsure"
+
+
+def test_real_samples_with_the_model_that_never_heard_them():
+    judge = RailDetector(load_model(HELD_OUT_MODEL))
+    rippled, smoother = (judge.analyze(librosa.load(ROOT / "assets" / "samples" / f"track_{n}.ogg", sr=SR)[0])
+                         for n in ("rippled", "smoother"))
+    assert rippled["verdict"] == "defect" and rippled["defect_type"] == "Rippled rail"
+    assert smoother["verdict"] == "healthy"
+
+
+def test_real_model_reports_held_out_results(real):
+    test = real.report["test"]
+    assert test["recordings"] == 98
+    assert test["roc_auc_range"][0] > 0.5  # better than guessing, with room for error
 
 
 def test_windows_cover_the_recording():

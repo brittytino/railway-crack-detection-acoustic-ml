@@ -21,15 +21,18 @@ from src.preprocessing.noise_filter import NoiseFilter
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = BASE_DIR / "models" / "default" / "rail_model.joblib"
+DEFAULT_MODEL = BASE_DIR / "models" / "default" / "corrugation_model.joblib"       # real track, used for uploads
+HELD_OUT_MODEL = BASE_DIR / "models" / "default" / "corrugation_held_out.joblib"   # judges the website's real samples
+SIMULATED_MODEL = BASE_DIR / "models" / "default" / "simulated_model.joblib"       # judges the simulated samples
 CUSTOM_MODEL = BASE_DIR / "models" / "trained" / "rail_model.joblib"
 
 SIMULATED = "simulated recordings"
+CORRUGATION = "real recordings made inside a train"
 NAMES = {"healthy": "Healthy rail", "crack": "Surface crack", "corrugation": "Rail corrugation",
          "weld_failure": "Weld failure", "defect": "Defect"}
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def _load(path: str, modified: float) -> dict:
     bundle = joblib.load(path)
     if bundle.get("format") != FORMAT:
@@ -45,7 +48,7 @@ def active_model() -> Path:
 def load_model(path: Optional[Path] = None) -> dict:
     path = path or active_model()
     if not path.exists():
-        raise FileNotFoundError("No model found. Run: python -m src.detection.train_default")
+        raise FileNotFoundError("No model found. Run: python -m src.detection.train_corrugation")
     return _load(str(path), path.stat().st_mtime)
 
 
@@ -62,6 +65,8 @@ class RailDetector:
         if sr != SR:
             raise ValueError(f"Expected audio at {SR} Hz, got {sr}")
         b = self.bundle
+        names = {**NAMES, **b.get("names", {})}
+        kind_of_model = {SIMULATED: "simulated", CORRUGATION: "corrugation"}.get(self.report["source"], "own")
         clean = NoiseFilter(sr).bandpass_filter(audio, lowcut=300, highcut=8000)
         windows, starts = split_windows(clean, sr)
         X = np.array([list(window_features(w, sr).values()) for w in windows], dtype=np.float32)
@@ -86,13 +91,13 @@ class RailDetector:
         return {
             "verdict": verdict,
             "reason": reason,
-            "simulated_model": self.report["source"] == SIMULATED,
+            "model": kind_of_model,
             "status": {"unsure": "NO VERDICT", "defect": "DEFECT DETECTED", "healthy": "HEALTHY"}[verdict],
             "is_crack": verdict == "defect",
-            "defect_type": NAMES[kind] if verdict == "defect" else None,
+            "defect_type": names[kind] if verdict == "defect" else None,
             "defect_score": float(centred),
             "confidence": confidence if verdict != "unsure" else None,
-            "class_scores": {NAMES[c]: float(p) for c, p in zip(b["classes"], probs)},
+            "class_scores": {names[c]: float(p) for c, p in zip(b["classes"], probs)},
             "timeline": [{"start": s, "end": min(s + WINDOW, len(audio) / sr),
                           "score": float(0.5 * v / limit if v < limit else 0.5 + 0.5 * (v - limit) / (1 - limit))}
                          for s, v in zip(starts, 1 - per_window[:, 0])],
@@ -100,17 +105,25 @@ class RailDetector:
             "features": measured,
             "signs": [{"key": k, "value": measured[k], "low": b["healthy_ranges"][k][0], "high": b["healthy_ranges"][k][1],
                        "outside": bool(measured[k] > b["healthy_ranges"][k][1])} for k in SIGN_KEYS],
-            "recommendation": self._recommend(verdict, confidence, reason),
+            "recommendation": self._recommend(verdict, confidence, reason, kind_of_model),
             "filtered": clean,
         }
 
     @staticmethod
-    def _recommend(verdict: str, confidence: float, reason: Optional[str]) -> str:
+    def _recommend(verdict: str, confidence: float, reason: Optional[str], model: str) -> str:
         if reason == "no_train":
             return "This sounds like steady noise, with no train passing. Record while a train goes by."
+        if verdict == "unsure" and model == "corrugation":
+            return ("This model only knows sound recorded inside a moving train, and this is something else. "
+                    "Any verdict would be a guess.")
         if verdict == "unsure":
             return ("This recording is unlike anything the model was trained on, so any verdict would be a guess. "
                     "Train the model on labelled recordings from your own microphone and track.")
+        if model == "corrugation":
+            if verdict == "healthy":
+                return "No strong ripple heard. This model cannot hear cracks or bad welds, so keep to normal inspections."
+            return ("Sounds like rippled rail. Have this stretch measured." if confidence >= 0.7 else
+                    "Leans towards rippled rail. Record the same stretch again before acting on it.")
         if verdict == "healthy":
             return "No sign of a defect in this recording. Keep to the normal inspection schedule."
         if confidence >= 0.85:

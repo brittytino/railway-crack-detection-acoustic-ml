@@ -87,27 +87,27 @@ Animation uses [GSAP](https://gsap.com) (`web/static/vendor`, its own no-charge 
 
 ### 🎯 The detector
 
-`src/detection` holds a trained ensemble (Random Forest, XGBoost, SVM) that hears the audio only. File names never
-reach it. It scores each three-second window, averages them, and gives **no verdict** when a recording is unlike
-anything it was trained on, or has no passing train in it.
+Uploads are judged by a model trained on **real track**: 98 recordings of 100 m each, made inside a train, from the
+[Corrugation Database](https://zenodo.org/records/16569018) (Railway Technology Research Group, Polytechnic University of
+Madrid, CC BY 4.0). It hears **rippled rail (corrugation) only**, not cracks or bad welds. File names never reach it.
 
-| On trains it had never heard | Defects caught | False alarms on healthy rail |
+| On stretches and runs it had never heard | Result | 95% range |
 | --- | --- | --- |
-| 900 simulated, same conditions as training | 92% (95% range 89 to 94%) | 10% (8 to 14%) |
-| 900 simulated, harsher conditions | 72% (68 to 76%) | 13% (11 to 17%) |
+| Rippled stretches caught | 84% | 68 to 97% |
+| Smoother stretches flagged by mistake | 38% | 24 to 54% |
+| ROC-AUC (0.5 is guessing, 1 is perfect) | 0.80 | 0.68 to 0.90 |
 
-**It does not work on real track yet.** Two sets of real recordings were tried:
+- "Rippled" means the third of each run with the most vibration at the axle, in the 2 to 10 cm ripple range.
+- It is one train on 2.5 km of one line. Other trains and lines will sound different.
+- Sound that was not recorded inside a moving train should get **no verdict**. About 1 in 40 simulated trackside trains
+  still slips through, and about 1 in 20 genuine recordings is turned away.
+- The website's two real samples are judged by a copy of the model that never heard that stretch.
 
-| Real recordings | Result |
-| --- | --- |
-| [Corrugation Database](https://zenodo.org/records/16569018): 98 sections of 100 m, recorded inside a train, ranked by axle vibration | No better than guessing. It called 69% of the roughest third defective, and 85% of the rest (ROC-AUC 0.43, where 0.5 is guessing) |
-| [Wheel-Rail Interaction Sound Dataset](https://www.kaggle.com/datasets/ibnanalfian/train-wheel-rail-interaction-sound-dataset): 96 trackside clips at 8 kHz, rail condition not recorded | No verdict on any of them |
+**Cracks and welds** are covered only by a second model, trained on `src/simulation/passby.py`. It judges the website's
+simulated samples and nothing else: it catches 92% of simulated defects, but on the real recordings above it did no
+better than guessing (ROC-AUC 0.43). No public set of labelled rail-crack recordings was found.
 
-Repeat the first with `python3 -m src.detection.check_real <folder with the Run_*.mat files>`. The bundled model learned
-only from `src/simulation/passby.py`, which simulates trains with random speed, axles, background, microphone and
-harmless look-alikes such as joints, wheel flats and squeal. No public set of labelled rail-crack recordings was found.
-
-**To train it on real track**, put recordings in `data/raw/healthy` and `data/raw/defective` (at least 10 of each class,
+**To train on your own track**, put recordings in `data/raw/healthy` and `data/raw/defective` (at least 10 of each class,
 ideally hundreds from different places and days) and use the Training page. Name the type in a sub-folder or at the
 start of the file name to train on defect types. The page keeps whole recordings aside for testing and refuses identical
 audio filed under two labels. `train_crack_audio.mp3` and `train_normal_audio.mp3` in `assets/` are such a pair, so
@@ -115,7 +115,10 @@ neither can be trusted as a labelled example.
 
 | Task | Command |
 | --- | --- |
-| Rebuild the bundled model | `python3 -m src.detection.train_default` (about 15 minutes) |
+| Rebuild the real-track model | `python3 -m src.detection.train_corrugation <folder with the Run_*.mat files>` |
+| Rebuild the simulator model | `python3 -m src.detection.train_default` (about 15 minutes) |
+| Compare the simulator model with real track | `python3 -m src.detection.check_real <same folder>` |
+| Re-render the hero | `python web/tools/render_hero.py` then `grade_hero.py` (needs Blender's `bpy`) |
 | Rebuild the website's recordings | `python3 -m web.tools.build_samples && python3 -m web.tools.build_signal` |
 | Test | `python3 -m pytest tests/test_detection.py tests/test_web.py` |
 

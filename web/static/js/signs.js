@@ -1,19 +1,23 @@
 // Six measurements, as something you can drag. Each `limit` is the top of the
-// usual range on healthy rail and is filled in from the trained model's data.
+// usual range on good rail, filled in from the model that judged the recording.
 import { $, calm, clamp, fitCanvas, lerp, onScreen, seeded, tabKeys } from './util.js';
 
 const hz = (v) => `${Math.round(v).toLocaleString('en')} Hz`;
 const fix = (n) => (v) => v.toFixed(n);
 
 export const SIGNS = [
-  { key: 'zero_crossing_rate_mean', name: 'Roughness', short: 'Rough', limit: 0, min: 0, max: .7, show: fix(3), text: 'How often the sound wave crosses zero. A rough surface makes a jittery wave with many crossings.', draw: rough },
-  { key: 'spectral_centroid_mean', name: 'Brightness', short: 'Bright', limit: 0, min: 500, max: 7000, show: hz, text: 'The balance point between low and high tones. Damaged steel tends to sound harsher and higher.', draw: bright },
-  { key: 'high_freq_energy', name: 'High-pitched energy', short: 'High', limit: 0, min: 0, max: 1.6, show: fix(3), text: 'Energy in the top part of the spectrum. Small impacts at a crack throw energy up there.', draw: high },
-  { key: 'onset_strength_std', name: 'Uneven rhythm', short: 'Uneven', limit: 0, min: 0, max: 2.5, show: fix(2), text: 'How much the beat of the train varies in strength. Even track gives an even beat.', draw: rhythm },
-  { key: 'num_peaks', name: 'Sharp impacts', short: 'Impacts', limit: 0, min: 0, max: 5, show: (v) => `${v.toFixed(1)} a second`, text: 'How many sudden, separate knocks there are each second.', draw: impacts },
-  { key: 'rms_energy_std', name: 'Changing loudness', short: 'Loud', limit: 0, min: 0, max: .1, show: fix(3), text: 'How far the loudness swings from one moment to the next.', draw: loud },
+  { key: 'zero_crossing_rate_mean', name: 'Roughness', short: 'Rough', limit: 1, min: 0, max: 2, show: fix(3), text: 'How often the sound wave crosses zero. A jittery wave crosses more often.', draw: rough },
+  { key: 'spectral_centroid_mean', name: 'Brightness', short: 'Bright', limit: 1, min: 0, max: 2, show: hz, text: 'The balance point between low and high tones. A harsher sound sits higher.', draw: bright },
+  { key: 'high_freq_energy', name: 'High-pitched energy', short: 'High', limit: 1, min: 0, max: 2, show: fix(3), text: 'Energy in the top part of the spectrum. Hisses, squeals and small impacts show up here.', draw: high },
+  { key: 'onset_strength_std', name: 'Uneven rhythm', short: 'Uneven', limit: 1, min: 0, max: 2, show: fix(2), text: 'How much the beat of the train varies in strength. Even track gives an even beat.', draw: rhythm },
+  { key: 'num_peaks', name: 'Sharp impacts', short: 'Knocks', limit: 1, min: 0, max: 2, show: (v) => `${v.toFixed(1)} a second`, text: 'How many sudden, separate knocks there are each second.', draw: impacts },
+  { key: 'rms_energy_std', name: 'Changing loudness', short: 'Loud', limit: 1, min: 0, max: 2, show: fix(3), text: 'How far the loudness swings from one moment to the next.', draw: loud },
 ];
 
+/** Slider ranges follow the model: the usual range ends 40% of the way along. */
+function fit(signs) {
+  signs.forEach((m, i) => { SIGNS[i].limit = m.high; SIGNS[i].max = Math.max(m.high * 2.5, m.value * 1.1); });
+}
 const toPos = (s, v) => clamp((v - s.min) / (s.max - s.min));
 const toVal = (s, p) => lerp(s.min, s.max, p);
 
@@ -90,7 +94,7 @@ function loud({ ctx: c, w, h }, p, t, over) {
 
 export function initSigns(measured) {
   const list = $('#sign-list'), range = $('#sign-range'), marks = $('#gauge-marks');
-  measured.signs.forEach((m, i) => { SIGNS[i].limit = m.high; });
+  fit(measured.signs);
   const recordings = { example: Object.fromEntries(measured.signs.map((s) => [s.key, s.value])) };
   let label = 'example';
   let now = 0;
@@ -123,7 +127,7 @@ export function initSigns(measured) {
     $('#sign-value').textContent = s.show(v);
     range.setAttribute('aria-valuetext', `${s.show(v)}, ${hit ? 'above' : 'within'} the usual range`);
     const lamp = $('#sign-lamp');
-    lamp.textContent = hit ? 'Above usual' : 'Usual for healthy rail';
+    lamp.textContent = hit ? 'Above usual' : 'Usual';
     lamp.classList.toggle('hit', hit);
     [...list.children].forEach((b, i) => {
       const over = toVal(SIGNS[i], pos[i]) > SIGNS[i].limit;
@@ -142,14 +146,14 @@ export function initSigns(measured) {
     const limit = toPos(s, s.limit);
     range.style.setProperty('--l', `${limit * 100}%`);
     marks.innerHTML = `<span class="limit" style="left:${clamp(limit, .16, .84) * 100}%">Usual up to here</span>`;
-    $('#sign-limit').textContent = `Usual up to ${s.show(s.limit)}. ${label === 'example' ? 'The cracked example above' : 'Your last recording'} measured ${s.show(recordings[label][s.key])}.`;
+    $('#sign-limit').textContent = `Usual up to ${s.show(s.limit)}. ${label === 'example' ? 'The rippled stretch above' : 'Your last recording'} measured ${s.show(recordings[label][s.key])}.`;
     read();
     paint();
   }
   range.addEventListener('input', () => { pos[now] = range.value / 1000; read(); });
   document.addEventListener('rail:analysed', ({ detail }) => {
     label = 'latest';
-    SIGNS.forEach((s, i) => { s.limit = detail.signs[i].high; });
+    fit(detail.signs);
     recordings[label] = detail.features;
     SIGNS.forEach((s, i) => { pos[i] = toPos(s, detail.features[s.key]); });
     select(now);

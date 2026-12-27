@@ -1,4 +1,4 @@
-// The hero: a rail you can strike. A blow sends a wave along the steel and
+// A rail you can strike. A blow sends a wave along the steel and
 // through the headline. Past the crack, the wave dies.
 import { $, calm, clamp, fitCanvas, onScreen, seeded } from './util.js';
 import { mountTapper } from './tapper.js';
@@ -171,8 +171,8 @@ export function initRail() {
   }
 
   function roomFrom() {
-    const side = $('.hero-side').getBoundingClientRect(), rail = canvas.getBoundingClientRect();
-    const clear = rail.top + TOP - size.h > side.bottom;
+    const side = $('.ring-side').getBoundingClientRect(), rail = canvas.getBoundingClientRect();
+    const clear = rail.top + TOP - size.h > side.bottom - 8;
     return clear ? -Infinity : side.right - size.w * .1;
   }
 
@@ -252,10 +252,9 @@ export function initRail() {
 
   // Entrance: Tapper drops in and strikes once, silently.
   if (!calm) {
-    gsap.from(holder, { y: -340, duration: .55, ease: 'power3.in', delay: .15, onComplete: () => {
+    gsap.from(holder, { y: -340, opacity: 0, duration: .55, ease: 'power3.in', scrollTrigger: { trigger: track, start: 'top 60%', once: true }, onComplete: () => {
       gsap.fromTo(tapper.svg, { scaleY: .82, scaleX: 1.1, transformOrigin: '46% 97%' }, { scaleY: 1, scaleX: 1, duration: .7, ease: 'elastic.out(1,.45)' });
       gsap.delayedCall(.45, () => { if (!userActed) tapAt(x + size.w * CONTACT, true); });
     } });
-    gsap.from('.hero-side, .track-note, .track-tools', { opacity: 0, y: 14, duration: .7, stagger: .1, delay: .2, ease: 'power3.out' });
   }
 }

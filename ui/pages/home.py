@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 
 
 def render():
-    theme.page_header("Detect", "Upload a recording of a passing train and read what the detector hears.", "listen")
+    theme.page_header("Detect", "Upload a recording made inside a train and get its ripple score.", "listen")
     
     # File upload
     uploaded_file = st.file_uploader(
@@ -31,10 +31,6 @@ def render():
     if uploaded_file is not None:
         # Initialize detector
         detector = RailDetector()
-        
-        # Audio info header
-        st.markdown("### Analysis Report")
-        st.info(f"**File:** {uploaded_file.name}")
         
         # Load audio
         with st.spinner("Loading audio file..."):
@@ -53,47 +49,23 @@ def render():
                 return
             duration = len(audio) / sr
         
-        # Display basic info
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Sample Rate", f"{sr} Hz")
-        col2.metric("Duration", f"{duration:.2f}s")
-        col3.metric("Samples", f"{len(audio):,}")
-        col4.metric("RMS Level", f"{np.sqrt(np.mean(audio**2)):.3f}")
-        
-        # Audio player
-        st.markdown("---")
-        st.subheader("Audio Playback")
-        col1, col2 = st.columns([3, 1])
-        with col1:
-            st.audio(uploaded_file)
-        with col2:
-            st.metric("Channels", "Mono")
-            st.metric("Bitrate", "High Quality")
-        
-        # Run detection automatically
-        st.markdown("---")
-        st.subheader("AI Detection Analysis")
-        
         with st.spinner("Listening..."):
             result = detector.analyze(audio, sr)
             audio_clean = result['filtered']
         
-        # Main result card
+        # The score first, then what is behind it
+        real = result['model'] == 'corrugation'
         if result['verdict'] == 'unsure':
             theme.message("No verdict", result['recommendation'], "puzzled", "note")
-        elif result['is_crack']:
-            theme.message(f"Likely {result['defect_type'].lower()}", result['recommendation'], "alarm", "stop")
         else:
-            theme.message("No defect found", result['recommendation'], "happy", "go")
-        
-        if result['verdict'] != 'unsure':
-            st.progress(result['defect_score'], text=f"Defect score {result['defect_score']:.0%}. From 50% it counts as a defect.")
-            if result['simulated_model']:
-                theme.message("Don't rely on this for a real recording", "The model learned from simulated trains. On the "
-                              "real track recordings we tried, it did no better than guessing.", "puzzled", "note")
+            title = (f"Likely {result['defect_type'].lower()}" if result['is_crack']
+                     else "No strong ripple" if real else "No defect found")
+            theme.score(result['defect_score'], "Ripple score" if real else "Defect score", title,
+                        result['recommendation'], "alarm" if result['is_crack'] else "happy")
+            st.caption("From 50% it is reported." + (
+                f" This model hears ripples only, and in testing it flagged {detector.report['test']['false_alarms']:.0%} "
+                "of smoother stretches by mistake." if real else ""))
             
-            # Detailed analysis
-            st.markdown("---")
             col1, col2 = st.columns(2)
             with col1:
                 st.markdown("#### What it sounds most like")
@@ -103,6 +75,16 @@ def render():
                 st.markdown("#### Where in the recording")
                 for part in result['timeline'][:12]:
                     st.progress(part['score'], text=f"{part['start']:.1f} to {part['end']:.1f} s: {part['score']:.0%}")
+        
+        # The recording itself
+        st.markdown("---")
+        st.subheader("Recording")
+        st.audio(uploaded_file)
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("Sample Rate", f"{sr} Hz")
+        col2.metric("Duration", f"{duration:.2f}s")
+        col3.metric("Samples", f"{len(audio):,}")
+        col4.metric("RMS Level", f"{np.sqrt(np.mean(audio**2)):.3f}")
         
         # Feature values
         with st.expander("Technical Feature Values"):
@@ -166,8 +148,8 @@ def render():
         theme.message("Nothing to listen to yet", "Upload a recording above and the analysis appears here.", "sleep")
         st.markdown("""
         **System Capabilities:**
-        - **Defect Detection:** Identifies cracks, corrugations, and weld failures
-        - **AI-Powered:** Advanced machine learning algorithms
+        - **Ripple detection:** Trained on real track, recorded inside a train
+        - **Your own defects:** Train on labelled recordings in the Training page
         - **Real-time:** Get results in seconds
         - **Detailed Analysis:** Comprehensive acoustic feature extraction
         - **Visualizations:** Waveform, spectrogram, and MFCC analysis
@@ -178,8 +160,8 @@ def render():
         st.markdown("### Try with Sample Files")
         st.info("""
         **Sample audio files available in `assets/` folder:**
-        - `samples/passby_a.ogg` to `passby_d.ogg` - Simulated trains on healthy and damaged rail
-        - `train_sound.mp3` - General railway sound
+        - `samples/track_rippled.ogg` and `track_smoother.ogg` - Real track, recorded inside a train. This model learned from them, so the website judges them with a copy that didn't
+        - `train_sound.mp3` - Not from inside a train, so it gets no verdict
         
         Upload any of these files to see the system in action!
         """)
@@ -195,15 +177,13 @@ def render():
             
             **Optimal Specifications:**
             - Sample Rate: 22050 Hz or higher
-            - Duration: 2-10 seconds
+            - Duration: 3-10 seconds
             - Channels: Mono (stereo will be converted)
             - Quality: Lossless or high bitrate
             
             **Defect Types Detected:**
-            - Surface cracks
-            - Rail corrugations  
-            - Weld failures
-            - General defects
+            - Rippled rail (corrugation), with the bundled model
+            - Cracks, weld failures and others only after you train on your own recordings
             """)
         
         # How it works
@@ -212,7 +192,6 @@ def render():
             **Detection Process:**
             
             1. **Audio Preprocessing**
-               - Noise reduction
                - Bandpass filtering (300-8000 Hz)
                - Signal normalization
             

@@ -5,7 +5,7 @@ import { SIGNS } from './signs.js';
 import { mountTapper } from './tapper.js';
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const STEEL = hex('#8FA0AD'), YELLOW = hex('#FFC52E'), DIM = hex('#33414E'), RED = hex('#F0694A'), GREEN = hex('#35BC86');
+const STEEL = hex('#8FA6BA'), YELLOW = hex('#FFC52E'), DIM = hex('#2B4157'), RED = hex('#F0694A'), GREEN = hex('#35BC86');
 const ease = (t) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 export function initSignal(data) {
@@ -35,7 +35,7 @@ export function initSignal(data) {
     return [i * slot, h * .56 - v / 2, slot * .62, v, on ? (u < .5 ? YELLOW : RED) : DIM];
   }
 
-  $('#signal-verdict').textContent = `Three classifiers weigh every measurement and vote. Here the defect score is ${Math.round(data.probability * 100)}%.`;
+  $('#signal-verdict').textContent = `Three classifiers weigh every measurement and vote. This stretch scores ${Math.round(data.probability * 100)}%.`;
   const view = fitCanvas($('#signal-canvas'), draw);
   function draw(v = view) {
     if (!v?.w) return;
@@ -56,7 +56,7 @@ export function initSignal(data) {
 
   function labels(c, w, h, s) {
     const small = w < 520, base = h * .82;
-    c.font = `600 ${small ? 13 : 16}px Archivo, sans-serif`;
+    c.font = `600 16px Archivo, sans-serif`;
     c.textBaseline = 'alphabetic';
     const at = (k) => clamp(1 - Math.abs(s - k) * 4);
     const text = (str, x, y, color, align = 'center') => { c.fillStyle = color; c.textAlign = align; c.fillText(str, x, y); };
@@ -78,17 +78,17 @@ export function initSignal(data) {
       text('Top of the usual range', 0, y - 10, '#fff', 'left');
       data.signs.forEach((sign, g) => {
         const words = small ? [SIGNS[g].short] : SIGNS[g].name.split(' ');
-        c.font = `600 ${small ? 13 : 15}px Archivo, sans-serif`;
-        words.forEach((word, q) => text(word, (g + .5) * w / 6, base + 26 + q * (small ? 14 : 19), '#E3EAEE'));
+        c.font = `600 16px Archivo, sans-serif`;
+        words.forEach((word, q) => text(word, (g + .5) * w / 6, base + 26 + q * 24, '#E3EAEE'));
       });
     }
     if ((c.globalAlpha = at(3))) {
-      const x = data.probability * w, big = small ? 60 : 104;
+      const x = data.probability * w, big = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t4')) * 16;
       c.font = `780 ${big}px Archivo, sans-serif`;
-      text(`${Math.round(data.probability * 100)}%`, 0, h * .36, '#fff', 'left');
-      c.font = `600 ${small ? 13 : 16}px Archivo, sans-serif`;
+      text(`${Math.round(data.probability * 100)}%`, 0, h * .35, '#fff', 'left');
+      c.font = `600 16px Archivo, sans-serif`;
       c.fillStyle = '#fff'; c.fillRect(w / 2 - 1, h * .42, 2, h * .28);
-      text('50%: reported as a defect from here', Math.min(w / 2, w - (small ? 120 : 140)), h * .77, '#fff');
+      text('50%: reported from here', Math.min(w / 2, w - 144), h * .77, '#fff');
       c.fillRect(x - 1.5, h * .435, 3, h * .25);
     }
     c.globalAlpha = 1;

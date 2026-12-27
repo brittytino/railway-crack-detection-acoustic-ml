@@ -72,24 +72,28 @@ export function initAnalyzer() {
 
   function show(d, source) {
     const unsure = d.verdict === 'unsure', bad = d.verdict === 'defect';
-    const title = unsure ? 'No verdict' : bad ? `Likely ${d.defect_type.toLowerCase()}` : 'No defect found';
+    const real = d.model === 'corrugation';
+    const title = unsure ? 'No verdict' : bad ? `Likely ${d.defect_type.toLowerCase()}` : real ? 'No strong ripple' : 'No defect found';
+    const caution = unsure ? null : real ? ['Listens for ripples only', `It can’t hear cracks, and in testing it flagged ${pct(d.false_alarms)} of smoother stretches by mistake.`]
+      : d.model === 'simulated' ? ['A simulated train', 'Judged by a model trained on simulations. On real track that model did no better than guessing.'] : null;
     const shares = Object.entries(d.class_scores).sort((x, y) => y[1] - x[1]);
     const outside = d.signs.filter((x) => x.outside).length;
     const button = $(`[data-sample="${d.file}"] b`);
 
     body.innerHTML = `
       <div class="verdict">
-        <div><p class="verdict-file">${esc(button ? button.textContent : d.file)}</p>
-          <h3>${title}</h3>
-          <p>${unsure ? `<span class="pill">${d.reason === 'no_train' ? 'No train heard' : 'Unfamiliar recording'}</span>` : `<span class="pill ${bad ? 'stop' : 'go'}">Defect score ${pct(d.defect_score)}</span>`}</p>
+        <div>
+          <p class="verdict-file">${unsure ? '' : `${real ? 'Ripple' : 'Defect'} score: `}${esc(button ? button.textContent.toLowerCase() : d.file)}</p>
+          ${unsure ? `<h3 class="none">${title}</h3>` : `<p class="big"><span class="n">${Math.round(d.defect_score * 100)}</span><sup>%</sup></p>
+          <div class="score-bar" aria-hidden="true"><i style="--v:${pct(d.defect_score)}"></i></div>
+          <h3>${title}</h3>`}
+          <p class="rec">${esc(d.recommendation)}</p>
         </div>
         <div class="verdict-tapper"></div>
-        <p class="rec">${esc(d.recommendation)}</p>
       </div>
-      ${d.simulated_model && !unsure && !d.file.startsWith('passby_') ? `<div class="conflict"><strong>Don’t rely on this for a real recording</strong>
-        The model learned from simulated trains. On the real track recordings we tried, it did no better than guessing.</div>` : ''}
+      ${caution ? `<div class="conflict"><strong>${caution[0]}</strong>${caution[1]}</div>` : ''}
       <div class="wave-box">
-        ${unsure ? '' : `<p class="heat-label">Damage heard, moment by moment</p>`}
+        ${unsure ? '' : `<p class="heat-label">${real ? 'Ripples' : 'Damage'} heard, moment by moment</p>`}
         <canvas role="img" aria-label="Waveform of the filtered recording"></canvas>
         ${unsure ? '' : `<div class="heat" role="img" aria-label="${d.timeline.map((x) => `${x.start.toFixed(1)} seconds: ${pct(x.score)}`).join(', ')}">${heat(d)}</div>`}
         <div class="wave-bar">
@@ -103,11 +107,11 @@ export function initAnalyzer() {
         ${unsure ? '' : `<h4>What it sounds most like</h4>
         <div class="shares">${shares.map(([name, v], i) => `<div class="${i ? '' : 'top'}"><span>${esc(name)}</span><i style="--v:${pct(v)}"></i><span>${pct(v)}</span></div>`).join('')}</div>`}
         <h4>Six of its measurements</h4>
-        <p>${outside ? `${outside} of 6 above the usual range for healthy rail.` : 'All within the usual range for healthy rail.'} The model weighs these with many others.</p>
+        <p>${outside ? `${outside} of 6 above the usual range for ${real ? 'smoother' : 'healthy'} rail.` : `All within the usual range for ${real ? 'smoother' : 'healthy'} rail.`} The model weighs these with many others.</p>
         <ul>${d.signs.map((x, i) => `<li class="${x.outside ? 'hit' : ''}"><span>${SIGNS[i].name}</span>
           <span class="num">${SIGNS[i].show(x.value)}</span><span class="add">${x.outside ? 'High' : 'Usual'}</span></li>`).join('')}</ul>
         <details><summary>All measurements</summary><dl class="facts">${facts(d)}</dl></details>
-        <p style="margin:18px 0 0">This model was trained on ${esc(d.trained_on)}.</p>
+        <p>This model was trained on ${esc(d.trained_on)}.</p>
       </div>`;
 
     panel.dataset.state = 'done';
@@ -118,6 +122,8 @@ export function initAnalyzer() {
     body.focus({ preventScroll: true });
     if (!calm) {
       gsap.from([...body.children], { y: 22, opacity: 0, duration: .55, stagger: .07, ease: 'power3.out', clearProps: 'all' });
+      const n = $('.big .n', body), c = { v: 0 };
+      if (n) gsap.to(c, { v: d.defect_score * 100, duration: 1, ease: 'power3.out', onUpdate: () => { n.textContent = Math.round(c.v); } });
     }
     document.dispatchEvent(new CustomEvent('rail:analysed', { detail: d }));
     ScrollTrigger.refresh();
@@ -173,7 +179,7 @@ export function initAnalyzer() {
           let peak = 0;
           for (let j = k; j < e; j++) peak = Math.max(peak, wave[j]);
           const s = Math.max(2, peak / 255 * h * .82 * clamp(grow * 2 - i / n));
-          c.fillStyle = i / n <= p && p > 0 ? '#FFC52E' : '#8FA0AD';
+          c.fillStyle = i / n <= p && p > 0 ? '#FFC52E' : '#8FA6BA';
           c.beginPath(); c.roundRect(i * slot, h / 2 - s / 2, slot * .62, s, 1.5); c.fill();
         }
       }

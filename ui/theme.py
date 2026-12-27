@@ -48,6 +48,14 @@ def page_header(title: str, text: str, mood: str = "idle"):
         unsafe_allow_html=True)
 
 
+def score(value: float, label: str, title: str, text: str, mood: str):
+    """The one number a result is about, then what it means."""
+    st.markdown(
+        f'<div class="rail-score"><div><p>{escape(label)}</p><div class="big">{value * 100:.0f}<sup>%</sup></div>'
+        f'<div class="scale"><i style="width:{value:.0%}"></i></div><strong>{escape(title)}</strong>'
+        f'<p>{escape(text)}</p></div>{tapper(mood, 176)}</div>', unsafe_allow_html=True)
+
+
 def message(title: str, text: str, mood: str, kind: str = "plain"):
     """A panel with the mascot: empty states, verdicts and notices."""
     st.markdown(

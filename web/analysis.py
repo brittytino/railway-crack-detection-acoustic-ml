@@ -5,12 +5,13 @@ src.detection.detector; this module only shapes it for the browser.
 
 import base64
 from pathlib import Path
+from typing import Optional
 
 import librosa
 import numpy as np
 
 from config.settings import HOP_LENGTH, N_FFT, SAMPLE_RATE
-from src.detection.detector import RailDetector, load_model
+from src.detection.detector import CORRUGATION, RailDetector, load_model
 from src.preprocessing.audio_loader import AudioLoader
 
 
@@ -42,13 +43,16 @@ def model_summary() -> dict:
     keys = ("recordings", "caught", "caught_range", "false_alarms", "false_alarms_range", "caught_by_type")
     return {
         "source": report["source"], "trained": report["trained"],
+        "real_track": report["source"] == CORRUGATION,
         "training_recordings": report["training_recordings"], "features": report["features"],
         "test": {k: report["test"][k] for k in keys},
         "harsh": {k: report["harsh"][k] for k in keys} if "harsh" in report else None,
     }
 
 
-def analyze(path: Path, filename: str) -> dict:
+def analyze(path: Path, filename: str, model: Optional[Path] = None) -> dict:
+    """model: a model file, or None for the one in use."""
+    bundle = load_model(model)
     loader = AudioLoader(sample_rate=SAMPLE_RATE, duration=None)
     try:
         audio, sr = loader.load(str(path))
@@ -59,7 +63,7 @@ def analyze(path: Path, filename: str) -> dict:
     if len(audio) < sr:
         raise UnreadableAudio("That recording is too short. Use at least three seconds.")
 
-    result = RailDetector().analyze(audio, sr)
+    result = RailDetector(bundle).analyze(audio, sr)
     clean = result.pop("filtered")
     return {
         **result,
@@ -67,7 +71,8 @@ def analyze(path: Path, filename: str) -> dict:
         "duration": len(audio) / sr,
         "sample_rate": sr,
         "samples": len(audio),
-        "trained_on": model_summary()["source"],
+        "false_alarms": bundle["report"]["test"]["false_alarms"],
+        "trained_on": bundle["report"]["source"],
         "waveform": _u8(envelope(clean, 480)),
         "spectrogram": spectrogram(clean, sr),
     }

@@ -12,7 +12,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from src.detection.detector import DEFAULT_MODEL, SIMULATED
+from src.detection.detector import SIMULATED, SIMULATED_MODEL
 from src.detection.training import _predict, evaluate, extract_all, train
 from src.simulation.passby import CLASSES, HARSH, TYPICAL, simulate
 
@@ -51,13 +51,13 @@ def main():
     y = np.array([bundle["classes"].index(k) for k in harsh_y])
     bundle["report"]["harsh"] = evaluate(_predict(bundle["model"], harsh), y, bundle["threshold"], bundle["classes"])
     assert set(bundle["classes"]) == set(CLASSES)
-    DEFAULT_MODEL.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(bundle, DEFAULT_MODEL, compress=("xz", 3))
+    SIMULATED_MODEL.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(bundle, SIMULATED_MODEL, compress=("xz", 3))
     for name in ("test", "harsh"):
         r = bundle["report"][name]
         print(name, {k: v for k, v in r.items() if k != "roc"})
     print("threshold", bundle["threshold"], "familiar limit", bundle["familiar_limit"])
-    print(f"Saved {DEFAULT_MODEL} ({DEFAULT_MODEL.stat().st_size / 1e6:.1f} MB) in {time.time() - started:.0f} s")
+    print(f"Saved {SIMULATED_MODEL} ({SIMULATED_MODEL.stat().st_size / 1e6:.1f} MB) in {time.time() - started:.0f} s")
 
 
 if __name__ == "__main__":

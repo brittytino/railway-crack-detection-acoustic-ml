@@ -1,5 +1,6 @@
 import { $, $$, calm, tabKeys } from './util.js';
 import { TAPPER_CSS, mountTapper } from './tapper.js';
+import { initHero } from './hero.js';
 import { initRail } from './rail.js';
 import { initAnalyzer } from './analyzer.js';
 import { initSignal } from './signal.js';
@@ -24,6 +25,7 @@ nav.addEventListener('click', (e) => { if (e.target.closest('a')) toggle(false);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { toggle(false); menu.focus(); } });
 document.addEventListener('click', (e) => { if (!bar.contains(e.target)) toggle(false); });
 
+fetch('/static/data/hero.json').then((r) => r.json()).then(initHero);
 let revealBoard = () => {};
 initRail();
 initAnalyzer();
@@ -34,17 +36,20 @@ fetch('/static/data/signal.json').then((r) => r.json()).then((data) => { initSig
 /* Measured results of the model in use */
 fetch('/api/model').then((r) => r.json()).then((m) => {
   $$('[data-model=features]').forEach((el) => { el.textContent = m.features; });
-  const values = { caught: m.test.caught, alarms: m.test.false_alarms, harsh: m.harsh?.caught, learned: m.training_recordings };
+  const values = { caught: m.test.caught, alarms: m.test.false_alarms, tested: m.test.recordings, features: m.features };
+  if (!m.real_track) { $('#posts-main').textContent = 'of defects caught'; $('#posts-alarms').textContent = 'of healthy recordings flagged by mistake'; }
   $$('[data-count]').forEach((el) => {
-    const end = values[el.dataset.count];
-    if (end === undefined) { el.parentElement.hidden = true; return; }
-    const show = (v) => { el.textContent = el.dataset.count === 'learned' ? Math.round(v).toLocaleString('en') : `${Math.round(v * 100)}%`; };
+    const key = el.dataset.count, end = values[key];
+    const show = (v) => { el.textContent = key === 'tested' || key === 'features' ? Math.round(v) : `${Math.round(v * 100)}%`; };
     show(end);
     if (calm) return;
     const n = { v: 0 };
     gsap.to(n, { v: end, duration: 1.3, ease: 'power3.out', onUpdate: () => show(n.v), scrollTrigger: { trigger: '#posts', start: 'top 88%', once: true } });
   });
-  $('#posts-note').textContent = `Measured on ${m.test.recordings.toLocaleString('en')} recordings kept out of training. The model learned from ${m.source}${m.harsh ? '. On 98 real sections of track, recorded inside a train, it did no better than guessing, so train it on your own recordings before relying on it' : ''}.`;
+  const span = (r) => `${Math.round(r[0] * 100)} to ${Math.round(r[1] * 100)}%`;
+  $('#posts-note').textContent = m.real_track
+    ? `Each stretch was scored by a version of the model that had heard neither that place nor that run. It is a small test on one line, so the true figures could be ${span(m.test.caught_range)} caught and ${span(m.test.false_alarms_range)} flagged by mistake.`
+    : `This site is using a model trained by its operator on ${m.training_recordings} recordings. With this many test recordings, the true figures could be ${span(m.test.caught_range)} caught and ${span(m.test.false_alarms_range)} flagged by mistake.`;
 });
 
 /* Workspace tabs */
@@ -96,6 +101,5 @@ if (calm) {
   });
   revealBoard = () => ScrollTrigger.create({ trigger: '#board', start: 'top 82%', once: true, onEnter: () => gsap.from('#board li', { opacity: 0, x: -40, duration: .7, stagger: .09, ease: 'power3.out' }) });
   gsap.from('.shot', { y: 90, scale: .94, ease: 'none', scrollTrigger: { trigger: '.shot', start: 'top bottom', end: 'top 35%', scrub: .6 } });
-  gsap.to('.hero-copy', { yPercent: 16, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
 }
 addEventListener('load', () => ScrollTrigger.refresh());
